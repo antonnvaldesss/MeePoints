@@ -69,7 +69,7 @@ class MainMenu(QtWidgets.QMainWindow):
             for x in list:
                 item = DeleteItem()
                 item.id = x.id
-                item.change_data(x.points, x.text)
+                item.change_data(x.points_value, x.text_value)
                 item.delete_item_signal.connect(self.delete_item)
                 self.content.tasksAndShopList.addWidget(item)
             
