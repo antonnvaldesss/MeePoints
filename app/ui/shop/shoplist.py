@@ -38,6 +38,7 @@ class ShopList(QtWidgets.QWidget):
         self.text.setText(str(text))
     
     def confirm_popup(self):
+        self.popup.content.confirmText.setText(f"Are you sure you want to buy {self.text_value}?")
         self.popup.show()
     
     def change_points(self):
