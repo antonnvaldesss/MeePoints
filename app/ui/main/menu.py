@@ -40,15 +40,15 @@ class MainMenu(QtWidgets.QMainWindow):
         self.setCentralWidget(self.content)
         
         self.init_db()
-        self.load_tasks()
-        
+        self.load("tasks")
+
         self.content.addButton.clicked.connect(self.open_form)
         self.content.deleteButton.clicked.connect(self.load_delete_item)
-        self.content.tasksButton.clicked.connect(self.load_tasks)
-        self.content.shopButton.clicked.connect(self.load_shop)
+        self.content.tasksButton.clicked.connect(lambda: self.load("tasks"))
+        self.content.shopButton.clicked.connect(lambda: self.load("shop"))
 
-        self.form.update_tasks_signal.connect(self.load_tasks)
-        self.form.update_shop_signal.connect(self.load_shop)
+        self.form.update_tasks_signal.connect(lambda: self.load("tasks"))
+        self.form.update_shop_signal.connect(lambda: self.load("shop"))
         
         # I want to see if I do something with more users so ignore this at the moment.
         # If it works it works.
@@ -75,29 +75,24 @@ class MainMenu(QtWidgets.QMainWindow):
             
             self.content.deleteButton.setText("Cancel")
         else:
-            if self.state == "tasks":
-                self.load_tasks()
-            else:
-                self.load_shop()
+            self.load()
             self.content.deleteButton.setText("Delete")
             
     def delete_item(self, item):
         if self.state == "tasks":
-            with sqlite3.connect(self.tasks_db_path) as conn:
-                conn.execute("DELETE FROM tasks WHERE id = ?", (int(item),))
-                conn.commit()
-
-            for x in self.tasks:
-                if x.id == item:
-                    self.tasks.remove(x)
+            route = self.tasks_db_path
+            list = self.tasks
         else:
-            with sqlite3.connect(self.shop_db_path) as conn:
-                            conn.execute("DELETE FROM shop WHERE id = ?", (int(item),))
-                            conn.commit()
+            route = self.shop_db_path
+            list = self.shop_items
 
-            for x in self.shop_items:
-                if x.id == item:
-                    self.shop_items.remove(x)
+        with sqlite3.connect(route) as conn:
+            conn.execute("DELETE FROM tasks WHERE id = ?", (int(item),))
+            conn.commit()
+
+        for x in list:
+            if x.id == item:
+                self.tasks.remove(x)
 
         self.load_delete_item()
 
@@ -108,43 +103,38 @@ class MainMenu(QtWidgets.QMainWindow):
             if item is not None and item.widget() is not None:
                 item.widget().deleteLater()
 
-    def load_tasks(self):
-        
-        self.form.change_state("tasks")
-        self.change_state("tasks")
-        
-        with sqlite3.connect(self.tasks_db_path) as conn:
-            tasks = list(conn.execute("SELECT * FROM tasks"))
+    def load(self, target_state=None):
+        if target_state is not None:
+            self.state = target_state
 
-        self.tasks.clear()
+        if self.state == "tasks":
+            db_path = self.tasks_db_path
+            target_list = self.tasks
+            table_name = "tasks"
+            widget_cls = TasksList
+        else:
+            db_path = self.shop_db_path
+            target_list = self.shop_items
+            table_name = "shop"
+            widget_cls = ShopList
+
+        self.form.change_state(self.state)
+
+        with sqlite3.connect(db_path) as conn:
+            rows = list(conn.execute(f"SELECT id, text, points FROM {table_name}"))
+
         self.clear_layout()
+        target_list.clear()
 
-        for x in tasks:
-            task = TasksList()
-            task.change_data(x[2], x[1])
-            task.id = x[0]
-            self.tasks.append(task)
-            task.change_points_signal.connect(self.change_points)
-            self.content.tasksAndShopList.addWidget(task)
-
-    def load_shop(self):
-        
-        self.form.change_state("shop")
-        self.change_state("shop")
-                
-        with sqlite3.connect(self.shop_db_path) as conn:
-            shop = list(conn.execute("SELECT * FROM shop"))
-        
-        self.shop_items.clear()
-        self.clear_layout()
-                
-        for x in shop:
-            shop_item = ShopList()
-            shop_item.change_data(x[2], x[1])
-            shop_item.id = x[0]
-            self.shop_items.append(shop_item)
-            shop_item.change_points_signal.connect(self.change_points)
-            self.content.tasksAndShopList.addWidget(shop_item)
+        for row in rows:
+            item_widget = widget_cls()
+            item_widget.id = row[0]
+            item_widget.text_value = row[1]
+            item_widget.points_value = row[2]
+            item_widget.change_data(row[2], row[1])
+            item_widget.change_points_signal.connect(self.change_points)
+            target_list.append(item_widget)
+            self.content.tasksAndShopList.addWidget(item_widget)
 
     def open_form(self):
         self.form.show()
