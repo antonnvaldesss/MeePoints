@@ -10,8 +10,8 @@ class TasksList(QtWidgets.QWidget):
         super().__init__()
         
         self.id = 0
-        self.text = ""
-        self.points = 0
+        self.text_value = ""
+        self.points_value = 0
         
         BASE_DIR = Path(__file__).resolve().parent
         UI_FILE  = BASE_DIR.parent / "qtdesigner" / "task" / "task.ui"
@@ -22,6 +22,8 @@ class TasksList(QtWidgets.QWidget):
         self.subPointsButton.clicked.connect(self.change_points)
         
     def change_data(self, points, text):
+        self.points_value = float(points)
+        self.text_value = str(text)
         self.points.setText(str(points))
         self.text.setText(str(text))
     

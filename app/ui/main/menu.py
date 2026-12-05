@@ -123,8 +123,6 @@ class MainMenu(QtWidgets.QMainWindow):
             task = TasksList()
             task.change_data(x[2], x[1])
             task.id = x[0]
-            task.text = x[1]
-            task.points = x[2]
             self.tasks.append(task)
             task.change_points_signal.connect(self.change_points)
             self.content.tasksAndShopList.addWidget(task)
@@ -144,8 +142,6 @@ class MainMenu(QtWidgets.QMainWindow):
             shop_item = ShopList()
             shop_item.change_data(x[2], x[1])
             shop_item.id = x[0]
-            shop_item.text = x[1]
-            shop_item.points = x[2]
             self.shop_items.append(shop_item)
             shop_item.change_points_signal.connect(self.change_points)
             self.content.tasksAndShopList.addWidget(shop_item)
