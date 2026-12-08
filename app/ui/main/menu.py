@@ -10,6 +10,7 @@ if str(ROOT_DIR) not in sys.path:
 
 from app.ui.main.delete_item import DeleteItem
 from app.ui.main.form import Form
+from app.ui.main.popup import Popup
 from app.ui.shop.shoplist import ShopList
 from app.ui.task.taskslist import TasksList
 
@@ -65,6 +66,8 @@ class MainMenu(QtWidgets.QMainWindow):
 
         self.form.update_tasks_signal.connect(lambda: self.load("tasks"))
         self.form.update_shop_signal.connect(lambda: self.load("shop"))
+        
+        self.popup = Popup()
         
         # I want to see if I do something with more users so ignore this at the moment.
         # If it works it works.
@@ -151,7 +154,10 @@ class MainMenu(QtWidgets.QMainWindow):
             item_widget.text_value = row[1]
             item_widget.points_value = row[2]
             item_widget.change_data(row[2], row[1])
-            item_widget.change_points_signal.connect(self.change_points)
+            if self.state == "tasks":
+                item_widget.change_points_signal.connect(self.change_points)
+            else:
+                item_widget.change_points_signal.connect(self.buy_points)
             target_list.append(item_widget)
             self.content.tasksAndShopList.addWidget(item_widget)
 
@@ -197,6 +203,17 @@ class MainMenu(QtWidgets.QMainWindow):
                          (self.current_points, self.current_user))
             conn.commit()
         
+    def buy_points(self, points):
+        if (self.current_points + points) < 0:
+            self.popup.show()
+        else:
+            self.current_points += points
+            self.content.points.setText(str(self.current_points))
+            with sqlite3.connect(self.user_db_path) as conn:
+                conn.execute("UPDATE users SET points = ? WHERE user = ?",
+                                (self.current_points, self.current_user))
+                conn.commit()
+
     def init_db(self):
         with sqlite3.connect(self.tasks_db_path) as conn:
             conn.execute(
