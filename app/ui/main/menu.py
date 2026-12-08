@@ -2,16 +2,16 @@ import sqlite3
 import sys
 from pathlib import Path
 
-from PyQt6 import QtWidgets, uic
+from PyQt6 import QtCore, QtWidgets, uic
 
 ROOT_DIR = Path(__file__).resolve().parents[3]
 if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
+from app.ui.main.delete_item import DeleteItem
 from app.ui.main.form import Form
 from app.ui.shop.shoplist import ShopList
 from app.ui.task.taskslist import TasksList
-from app.ui.main.delete_item import DeleteItem
 
 
 class MainMenu(QtWidgets.QMainWindow):
@@ -34,10 +34,26 @@ class MainMenu(QtWidgets.QMainWindow):
         self.tasks_db_path = Path(__file__).resolve().parents[3] / "app" / "bd" / "tasks.db"
         self.shop_db_path = Path(__file__).resolve().parents[3] / "app" / "bd" / "shop.db"
         self.user_db_path = Path(__file__).resolve().parents[3] / "app" / "bd" / "users.db"
+        self.bg_path = BASE_DIR.parent / "qtdesigner" / "assets" / "background" / "bg.png"
 
         self.content = QtWidgets.QWidget()
         uic.loadUi(str(UI_FILE), self.content)
         self.setCentralWidget(self.content)
+        
+        self.setObjectName("MainMenu")
+        self.setStyleSheet(f"""
+            QMainWindow#MainMenu {{
+                background-image: url("{self.bg_path.as_posix()}") 0 0 0 0 stretch stretch;
+            }}
+        """)
+        
+        self.content.setObjectName("MenuContent")
+        self.content.setAttribute(QtCore.Qt.WidgetAttribute.WA_StyledBackground, True)
+        self.content.setStyleSheet("""
+            #MenuContent {
+                background-color: rgba(0, 0, 0, 200);
+            }
+        """)
         
         self.init_db()
         self.load("tasks")
@@ -87,12 +103,15 @@ class MainMenu(QtWidgets.QMainWindow):
             list = self.shop_items
 
         with sqlite3.connect(route) as conn:
-            conn.execute("DELETE FROM tasks WHERE id = ?", (int(item),))
+            conn.execute(f"DELETE FROM {self.state} WHERE id = ?", (int(item),))
             conn.commit()
 
         for x in list:
             if x.id == item:
-                self.tasks.remove(x)
+                if self.state == "tasks":
+                    self.tasks.remove(x)
+                else:
+                    self.shop_items.remove(x)
 
         self.load_delete_item()
 
